@@ -1,6 +1,7 @@
+
 import '../models/product.dart';
 
-const List<Product> products = [
+final List<Product> products = [
   Product(
     name: 'Butter Croissant',
     category: 'Pastry',

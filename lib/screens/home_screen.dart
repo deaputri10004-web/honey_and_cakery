@@ -1,10 +1,9 @@
+import '../data/product_storage.dart';
 import 'package:flutter/material.dart';
+
 import '../data/products.dart';
 import '../models/product.dart';
-import '../widgets/category_item.dart';
 import '../widgets/product_card.dart';
-import 'detail_screen.dart';
-import 'about_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,7 +13,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String selectedCategory = 'All';
+  late List<Product> productList;
 
   final List<String> categories = [
     'All',
@@ -24,192 +23,420 @@ class _HomeScreenState extends State<HomeScreen> {
     'Cake',
   ];
 
-  List<Product> get filteredProducts {
-    if (selectedCategory == 'All') {
-      return products;
-    }
+  String selectedCategory = 'All';
 
-    return products
-        .where((product) => product.category == selectedCategory)
-        .toList();
+@override
+void initState() {
+  super.initState();
+  productList = List<Product>.from(products);
+  loadSavedProducts();
+}
+
+Future<void> loadSavedProducts() async {
+  final savedProducts = await ProductStorage.loadProducts();
+
+  if (!mounted) return;
+
+  if (savedProducts != null) {
+    setState(() {
+      productList = savedProducts;
+    });
+  }
+}
+
+  // CREATE DAN UPDATE
+  void showProductForm({Product? product, int? index}) {
+    final nameController =
+        TextEditingController(text: product?.name ?? '');
+
+    final descriptionController =
+        TextEditingController(text: product?.description ?? '');
+
+    final imageController =
+        TextEditingController(text: product?.image ?? '');
+
+    final formKey = GlobalKey<FormState>();
+
+    String selectedProductCategory =
+        product?.category ?? 'Pastry';
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                product == null
+                    ? 'Tambah Produk'
+                    : 'Edit Produk',
+              ),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama Produk',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
+                            return 'Nama produk harus diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+
+                      DropdownButtonFormField<String>(
+                        value: selectedProductCategory,
+                        decoration: const InputDecoration(
+                          labelText: 'Kategori',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: categories
+                            .where((category) => category != 'All')
+                            .map((category) {
+                          return DropdownMenuItem<String>(
+                            value: category,
+                            child: Text(category),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setDialogState(() {
+                              selectedProductCategory = value;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+
+                      TextFormField(
+                        controller: descriptionController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Deskripsi',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
+                            return 'Deskripsi harus diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+
+                      TextFormField(
+                        controller: imageController,
+                        decoration: const InputDecoration(
+                          labelText: 'URL Gambar',
+                          hintText: 'https://...',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
+                            return 'URL gambar harus diisi';
+                          }
+
+                          final uri = Uri.tryParse(value.trim());
+
+                          if (uri == null ||
+                              !uri.hasAbsolutePath ||
+                              (uri.scheme != 'http' &&
+                                  uri.scheme != 'https')) {
+                            return 'Masukkan URL gambar yang valid';
+                          }
+
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (!formKey.currentState!.validate()) {
+                      return;
+                    }
+
+                    final newProduct = Product(
+                      name: nameController.text.trim(),
+                      category: selectedProductCategory,
+                      description:
+                          descriptionController.text.trim(),
+                      image: imageController.text.trim(),
+                    );
+
+                    setState(() {
+                      if (product == null) {
+                        productList.add(newProduct);
+                      } else if (index != null) {
+                        productList[index] = newProduct;
+                      }
+                    });
+
+                    Navigator.pop(dialogContext);
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          product == null
+                              ? 'Produk berhasil ditambahkan'
+                              : 'Produk berhasil diperbarui',
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    product == null ? 'Simpan' : 'Update',
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    ).then((_) {
+      nameController.dispose();
+      descriptionController.dispose();
+      imageController.dispose();
+    });
+  }
+
+  // DELETE
+  void deleteProduct(int index) {
+    final product = filteredProducts[index];
+    final originalIndex = productList.indexOf(product);
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Hapus Produk'),
+          content: Text(
+            'Apakah kamu yakin ingin menghapus ${product.name}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                setState(() {
+                  productList.removeAt(originalIndex);
+                });
+
+                Navigator.pop(dialogContext);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Produk berhasil dihapus'),
+                  ),
+                );
+              },
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // DETAIL PRODUK
+  void showProductDetail(Product product) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(product.name),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.network(
+                  product.image,
+                  height: 180,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: Icon(Icons.cake, size: 60),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text('Kategori: ${product.category}'),
+                const SizedBox(height: 8),
+                Text(product.description),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final displayedProducts = filteredProducts;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8F0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF795548),
-        foregroundColor: Colors.white,
         title: const Text(
           'Honey & Cakery',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Banner utama
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.all(18),
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAD5C0),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+        backgroundColor: Colors.brown,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Tentang',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'Honey & Cakery',
+                applicationVersion: '1.0.0',
+                children: const [
                   Text(
-                    'Sweet Moments,',
-                    style: TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF5D4037),
-                    ),
-                  ),
-                  Text(
-                    'Made with Love ♡',
-                    style: TextStyle(
-                      fontSize: 22,
-                      color: Color(0xFF795548),
-                    ),
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Discover your favorite treats!',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF5D4037),
-                    ),
+                    'Aplikasi katalog produk bakery '
+                    'untuk melihat dan mengelola produk.',
                   ),
                 ],
+              );
+            },
+          ),
+        ],
+      ),
+
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
+            child: Text(
+              'Our Products',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
               ),
             ),
+          ),
 
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Our Categories',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF5D4037),
-                ),
+          SizedBox(
+            height: 55,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
               ),
-            ),
+              itemCount: categories.length,
+              itemBuilder: (context, index) {
+                final category = categories[index];
+                final isSelected =
+                    selectedCategory == category;
 
-            const SizedBox(height: 12),
-
-            // Daftar kategori
-            SizedBox(
-              height: 45,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                itemCount: categories.length,
-                itemBuilder: (context, index) {
-                  final category = categories[index];
-
-                  return CategoryItem(
-                    title: category,
-                    selected: selectedCategory == category,
-                    onTap: () {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                  child: ChoiceChip(
+                    label: Text(category),
+                    selected: isSelected,
+                    selectedColor: Colors.brown.shade200,
+                    onSelected: (selected) {
                       setState(() {
                         selectedCategory = category;
                       });
                     },
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
+          ),
 
-            const SizedBox(height: 25),
+          Expanded(
+            child: displayedProducts.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Belum ada produk.',
+                      style: TextStyle(fontSize: 16),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: displayedProducts.length,
+                    itemBuilder: (context, index) {
+                      final product = displayedProducts[index];
+                      final originalIndex =
+                          productList.indexOf(product);
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                selectedCategory == 'All'
-                    ? 'Our Products'
-                    : selectedCategory,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF5D4037),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Daftar produk
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: filteredProducts.length,
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.72,
-                ),
-                itemBuilder: (context, index) {
-                  final product = filteredProducts[index];
-
-                  return ProductCard(
-                    product: product,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) {
-                            return DetailScreen(product: product);
-                          },
-                        ),
+                      return ProductCard(
+                        product: product,
+                        onTap: () {
+                          showProductDetail(product);
+                        },
+                        onEdit: () {
+                          showProductForm(
+                            product: product,
+                            index: originalIndex,
+                          );
+                        },
+                        onDelete: () {
+                          deleteProduct(index);
+                        },
                       );
                     },
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: 25),
-          ],
-        ),
-      ),
-
-      // Navigasi bawah
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 0,
-        selectedItemColor: const Color(0xFF795548),
-        unselectedItemColor: Colors.grey,
-        backgroundColor: Colors.white,
-        onTap: (index) {
-          if (index == 1) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const AboutScreen(),
-              ),
-            );
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.info_outline),
-            label: 'About',
+                  ),
           ),
         ],
+      ),
+
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          showProductForm();
+        },
+        backgroundColor: Colors.brown,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Tambah Produk'),
       ),
     );
   }

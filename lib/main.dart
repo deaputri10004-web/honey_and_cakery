@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 
@@ -14,9 +15,14 @@ class HoneyCakeryApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Honey & Cakery',
       theme: ThemeData(
+        useMaterial3: true,
         primarySwatch: Colors.brown,
         scaffoldBackgroundColor: const Color(0xFFFFF8F0),
-        useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.brown,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+        ),
       ),
       home: const HomeScreen(),
     );
