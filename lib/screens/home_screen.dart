@@ -1,7 +1,8 @@
-import '../data/product_storage.dart';
+
 import 'package:flutter/material.dart';
 
 import '../data/products.dart';
+import '../data/product_storage.dart';
 import '../models/product.dart';
 import '../widgets/product_card.dart';
 
@@ -25,24 +26,42 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String selectedCategory = 'All';
 
-@override
-void initState() {
-  super.initState();
-  productList = List<Product>.from(products);
-  loadSavedProducts();
-}
-
-Future<void> loadSavedProducts() async {
-  final savedProducts = await ProductStorage.loadProducts();
-
-  if (!mounted) return;
-
-  if (savedProducts != null) {
-    setState(() {
-      productList = savedProducts;
-    });
+  @override
+  void initState() {
+    super.initState();
+    productList = List<Product>.from(products);
+    loadSavedProducts();
   }
-}
+
+  // MEMUAT DATA PRODUK
+  Future<void> loadSavedProducts() async {
+    final savedProducts = await ProductStorage.loadProducts();
+
+    if (!mounted) return;
+
+    if (savedProducts != null) {
+      setState(() {
+        productList = savedProducts;
+      });
+    }
+  }
+
+  // MENYIMPAN DATA PRODUK
+  Future<void> saveProductData() async {
+    await ProductStorage.saveProducts(productList);
+  }
+
+  // FILTER KATEGORI
+  List<Product> get filteredProducts {
+    if (selectedCategory == 'All') {
+      return productList;
+    }
+
+    return productList
+        .where((product) =>
+            product.category == selectedCategory)
+        .toList();
+  }
 
   // CREATE DAN UPDATE
   void showProductForm({Product? product, int? index}) {
@@ -147,10 +166,11 @@ Future<void> loadSavedProducts() async {
                             return 'URL gambar harus diisi';
                           }
 
-                          final uri = Uri.tryParse(value.trim());
+                          final uri =
+                              Uri.tryParse(value.trim());
 
                           if (uri == null ||
-                              !uri.hasAbsolutePath ||
+                              !uri.hasAuthority ||
                               (uri.scheme != 'http' &&
                                   uri.scheme != 'https')) {
                             return 'Masukkan URL gambar yang valid';
@@ -171,7 +191,7 @@ Future<void> loadSavedProducts() async {
                   child: const Text('Batal'),
                 ),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     if (!formKey.currentState!.validate()) {
                       return;
                     }
@@ -191,6 +211,10 @@ Future<void> loadSavedProducts() async {
                         productList[index] = newProduct;
                       }
                     });
+
+                    await saveProductData();
+
+                    if (!mounted) return;
 
                     Navigator.pop(dialogContext);
 
@@ -245,10 +269,14 @@ Future<void> loadSavedProducts() async {
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
+              onPressed: () async {
                 setState(() {
                   productList.removeAt(originalIndex);
                 });
+
+                await saveProductData();
+
+                if (!mounted) return;
 
                 Navigator.pop(dialogContext);
 
@@ -345,7 +373,6 @@ Future<void> loadSavedProducts() async {
           ),
         ],
       ),
-
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -359,7 +386,6 @@ Future<void> loadSavedProducts() async {
               ),
             ),
           ),
-
           SizedBox(
             height: 55,
             child: ListView.builder(
@@ -392,7 +418,6 @@ Future<void> loadSavedProducts() async {
               },
             ),
           ),
-
           Expanded(
             child: displayedProducts.isEmpty
                 ? const Center(
@@ -428,7 +453,6 @@ Future<void> loadSavedProducts() async {
           ),
         ],
       ),
-
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           showProductForm();
