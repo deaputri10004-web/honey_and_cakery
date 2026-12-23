@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../models/product.dart';
 
@@ -18,23 +19,31 @@ class _ProductManagementScreenState
     extends State<ProductManagementScreen> {
   late List<Product> productList;
 
-  @override
-  void initState() {
-    super.initState();
-    productList = List.from(widget.products);
-  }
-
   final nameController = TextEditingController();
   final descriptionController = TextEditingController();
   final imageController = TextEditingController();
 
   String selectedCategory = 'Pastry';
 
-  // CREATE DAN UPDATE
+  final List<String> categories = [
+    'Pastry',
+    'Donuts',
+    'Cupcake',
+    'Cake',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    productList = List<Product>.from(widget.products);
+  }
+
+  // CREATE DAN UPDATE PRODUK
   void showProductForm({Product? product, int? index}) {
     nameController.text = product?.name ?? '';
     descriptionController.text = product?.description ?? '';
     imageController.text = product?.image ?? '';
+
     selectedCategory = product?.category ?? 'Pastry';
 
     showDialog(
@@ -57,20 +66,17 @@ class _ProductManagementScreenState
                         border: OutlineInputBorder(),
                       ),
                     ),
+
                     const SizedBox(height: 12),
+
                     DropdownButtonFormField<String>(
-                      value: selectedCategory,
+                      initialValue: selectedCategory,
                       decoration: const InputDecoration(
                         labelText: 'Kategori',
                         border: OutlineInputBorder(),
                       ),
-                      items: [
-                        'Pastry',
-                        'Donuts',
-                        'Cupcake',
-                        'Cake',
-                      ].map((category) {
-                        return DropdownMenuItem(
+                      items: categories.map((category) {
+                        return DropdownMenuItem<String>(
                           value: category,
                           child: Text(category),
                         );
@@ -83,7 +89,9 @@ class _ProductManagementScreenState
                         }
                       },
                     ),
+
                     const SizedBox(height: 12),
+
                     TextField(
                       controller: descriptionController,
                       maxLines: 3,
@@ -92,7 +100,9 @@ class _ProductManagementScreenState
                         border: OutlineInputBorder(),
                       ),
                     ),
+
                     const SizedBox(height: 12),
+
                     TextField(
                       controller: imageController,
                       decoration: const InputDecoration(
@@ -110,17 +120,22 @@ class _ProductManagementScreenState
                   },
                   child: const Text('Batal'),
                 ),
+
                 ElevatedButton(
                   onPressed: () {
                     if (nameController.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Nama produk harus diisi'),
+                        ),
+                      );
                       return;
                     }
 
                     final newProduct = Product(
                       name: nameController.text.trim(),
                       category: selectedCategory,
-                      description:
-                          descriptionController.text.trim(),
+                      description: descriptionController.text.trim(),
                       image: imageController.text.trim().isEmpty
                           ? 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=800'
                           : imageController.text.trim(),
@@ -136,7 +151,9 @@ class _ProductManagementScreenState
 
                     Navigator.pop(dialogContext);
                   },
-                  child: const Text('Simpan'),
+                  child: Text(
+                    product == null ? 'Simpan' : 'Update',
+                  ),
                 ),
               ],
             );
@@ -146,7 +163,7 @@ class _ProductManagementScreenState
     );
   }
 
-  // DELETE
+  // DELETE PRODUK
   void deleteProduct(int index) {
     showDialog(
       context: context,
@@ -163,6 +180,7 @@ class _ProductManagementScreenState
               },
               child: const Text('Batal'),
             ),
+
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
@@ -172,6 +190,7 @@ class _ProductManagementScreenState
                 setState(() {
                   productList.removeAt(index);
                 });
+
                 Navigator.pop(dialogContext);
               },
               child: const Text('Hapus'),
@@ -194,6 +213,7 @@ class _ProductManagementScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F0),
+
       appBar: AppBar(
         title: const Text('Kelola Produk'),
         backgroundColor: const Color(0xFF795548),
@@ -205,6 +225,7 @@ class _ProductManagementScreenState
           },
         ),
       ),
+
       body: productList.isEmpty
           ? const Center(
               child: Text('Belum ada produk'),
@@ -223,16 +244,20 @@ class _ProductManagementScreenState
                       width: 55,
                       height: 55,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          const Icon(Icons.cake),
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(Icons.cake);
+                      },
                     ),
+
                     title: Text(
                       product.name,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+
                     subtitle: Text(product.category),
+
                     trailing: Wrap(
                       children: [
                         IconButton(
@@ -247,6 +272,7 @@ class _ProductManagementScreenState
                             );
                           },
                         ),
+
                         IconButton(
                           icon: const Icon(
                             Icons.delete,
@@ -262,6 +288,7 @@ class _ProductManagementScreenState
                 );
               },
             ),
+
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: const Color(0xFF795548),
         foregroundColor: Colors.white,
