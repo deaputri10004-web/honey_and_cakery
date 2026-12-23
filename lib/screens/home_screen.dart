@@ -58,12 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return productList
-        .where((product) =>
-            product.category == selectedCategory)
+        .where((product) => product.category == selectedCategory)
         .toList();
   }
 
-  // CREATE DAN UPDATE
+  // CREATE DAN UPDATE PRODUK
   void showProductForm({Product? product, int? index}) {
     final nameController =
         TextEditingController(text: product?.name ?? '');
@@ -86,9 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               title: Text(
-                product == null
-                    ? 'Tambah Produk'
-                    : 'Edit Produk',
+                product == null ? 'Tambah Produk' : 'Edit Produk',
               ),
               content: SingleChildScrollView(
                 child: Form(
@@ -103,17 +100,17 @@ class _HomeScreenState extends State<HomeScreen> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'Nama produk harus diisi';
                           }
                           return null;
                         },
                       ),
+
                       const SizedBox(height: 12),
 
                       DropdownButtonFormField<String>(
-                        value: selectedProductCategory,
+                        initialValue: selectedProductCategory,
                         decoration: const InputDecoration(
                           labelText: 'Kategori',
                           border: OutlineInputBorder(),
@@ -134,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           }
                         },
                       ),
+
                       const SizedBox(height: 12),
 
                       TextFormField(
@@ -144,13 +142,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'Deskripsi harus diisi';
                           }
                           return null;
                         },
                       ),
+
                       const SizedBox(height: 12),
 
                       TextFormField(
@@ -161,13 +159,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'URL gambar harus diisi';
                           }
 
-                          final uri =
-                              Uri.tryParse(value.trim());
+                          final uri = Uri.tryParse(value.trim());
 
                           if (uri == null ||
                               !uri.hasAuthority ||
@@ -190,6 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                   child: const Text('Batal'),
                 ),
+
                 ElevatedButton(
                   onPressed: () async {
                     if (!formKey.currentState!.validate()) {
@@ -199,8 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     final newProduct = Product(
                       name: nameController.text.trim(),
                       category: selectedProductCategory,
-                      description:
-                          descriptionController.text.trim(),
+                      description: descriptionController.text.trim(),
                       image: imageController.text.trim(),
                     );
 
@@ -212,13 +208,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       }
                     });
 
+                    final messenger = ScaffoldMessenger.of(context);
+
                     await saveProductData();
 
-                    if (!mounted) return;
+                    if (!mounted || !dialogContext.mounted) return;
 
                     Navigator.pop(dialogContext);
 
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(
                         content: Text(
                           product == null
@@ -244,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // DELETE
+  // DELETE PRODUK
   void deleteProduct(int index) {
     final product = filteredProducts[index];
     final originalIndex = productList.indexOf(product);
@@ -264,6 +262,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               child: const Text('Batal'),
             ),
+
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
@@ -274,13 +273,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   productList.removeAt(originalIndex);
                 });
 
+                final messenger = ScaffoldMessenger.of(context);
+
                 await saveProductData();
 
-                if (!mounted) return;
+                if (!mounted || !dialogContext.mounted) return;
 
                 Navigator.pop(dialogContext);
 
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(
                     content: Text('Produk berhasil dihapus'),
                   ),
@@ -320,9 +321,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                 ),
+
                 const SizedBox(height: 12),
+
                 Text('Kategori: ${product.category}'),
+
                 const SizedBox(height: 8),
+
                 Text(product.description),
               ],
             ),
@@ -373,9 +378,37 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // LOGO HONEY & CAKERY
+          Container(
+            width: double.infinity,
+            color: const Color(0xFFF2EADF),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
+            child: Image.asset(
+              'assets/images/icon.png',
+              height: 190,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return const SizedBox(
+                  height: 100,
+                  child: Center(
+                    child: Icon(
+                      Icons.cake_outlined,
+                      size: 65,
+                      color: Colors.brown,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
             child: Text(
@@ -386,6 +419,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+
+          // FILTER KATEGORI
           SizedBox(
             height: 55,
             child: ListView.builder(
@@ -396,8 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: categories.length,
               itemBuilder: (context, index) {
                 final category = categories[index];
-                final isSelected =
-                    selectedCategory == category;
+                final isSelected = selectedCategory == category;
 
                 return Padding(
                   padding: const EdgeInsets.symmetric(
@@ -418,6 +452,8 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           ),
+
+          // DAFTAR PRODUK
           Expanded(
             child: displayedProducts.isEmpty
                 ? const Center(
@@ -453,6 +489,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+
+      // TOMBOL TAMBAH PRODUK
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           showProductForm();
