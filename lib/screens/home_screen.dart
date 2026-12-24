@@ -1,5 +1,4 @@
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/products.dart';
 import '../data/product_storage.dart';
@@ -100,7 +99,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
                             return 'Nama produk harus diisi';
                           }
                           return null;
@@ -142,7 +142,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
                             return 'Deskripsi harus diisi';
                           }
                           return null;
@@ -159,7 +160,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
                             return 'URL gambar harus diisi';
                           }
 
@@ -208,11 +210,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       }
                     });
 
-                    final messenger = ScaffoldMessenger.of(context);
+                    final messenger =
+                        ScaffoldMessenger.of(context);
 
                     await saveProductData();
 
-                    if (!mounted || !dialogContext.mounted) return;
+                    if (!mounted || !dialogContext.mounted) {
+                      return;
+                    }
 
                     Navigator.pop(dialogContext);
 
@@ -273,11 +278,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   productList.removeAt(originalIndex);
                 });
 
-                final messenger = ScaffoldMessenger.of(context);
+                final messenger =
+                    ScaffoldMessenger.of(context);
 
                 await saveProductData();
 
-                if (!mounted || !dialogContext.mounted) return;
+                if (!mounted || !dialogContext.mounted) {
+                  return;
+                }
 
                 Navigator.pop(dialogContext);
 
@@ -350,10 +358,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final displayedProducts = filteredProducts;
 
     return Scaffold(
+      // APP BAR
       appBar: AppBar(
         title: const Text(
           'Honey & Cakery',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         centerTitle: true,
         backgroundColor: Colors.brown,
@@ -379,36 +390,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
 
+      // HALAMAN UTAMA TANPA LOGO BESAR
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // LOGO HONEY & CAKERY
-          Container(
-            width: double.infinity,
-            color: const Color(0xFFF2EADF),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
-            child: Image.asset(
-              'assets/images/icon.png',
-              height: 190,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return const SizedBox(
-                  height: 100,
-                  child: Center(
-                    child: Icon(
-                      Icons.cake_outlined,
-                      size: 65,
-                      color: Colors.brown,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
+          // JUDUL PRODUK
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
             child: Text(
@@ -431,7 +417,8 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: categories.length,
               itemBuilder: (context, index) {
                 final category = categories[index];
-                final isSelected = selectedCategory == category;
+                final isSelected =
+                    selectedCategory == category;
 
                 return Padding(
                   padding: const EdgeInsets.symmetric(
@@ -466,6 +453,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemCount: displayedProducts.length,
                     itemBuilder: (context, index) {
                       final product = displayedProducts[index];
+
                       final originalIndex =
                           productList.indexOf(product);
 
